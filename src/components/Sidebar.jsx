@@ -17,11 +17,13 @@ import {
   ArrowRightOnRectangleIcon,
   BoltIcon,
   ChevronLeftIcon,
+  SparklesIcon,
 } from '@heroicons/react/24/outline'
 
 const navItems = [
   { to: '/dashboard',    label: 'Dashboard & Metrics',       icon: ChartBarIcon },
   { to: '/posts',        label: 'Posts & Editor',            icon: DocumentTextIcon },
+  { to: '/landing',      label: 'Landing Page',              icon: SparklesIcon },
   { to: '/templates',    label: 'Templates & Landing',       icon: SwatchIcon },
   { to: '/hosting',      label: 'Hosting & Deploy',          icon: CloudArrowUpIcon },
   { to: '/domains',      label: 'Domains',                   icon: GlobeAltIcon },

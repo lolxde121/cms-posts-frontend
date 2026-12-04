@@ -4,6 +4,7 @@
  * conectadas a api_cms (/api/v1/admin/site/templates).
  */
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import { cmsApi, buildApi, BUILD_URL } from '../api/config'
 import { useAuth } from '../context/AuthContext'
 import {
@@ -192,6 +193,10 @@ export default function Templates() {
               {msg.text}
             </span>
           )}
+          <Link to="/landing" className="btn-primary text-xs py-2 flex items-center gap-1.5">
+            <SparklesIcon className="w-4 h-4" />
+            Editar contenido de Landing
+          </Link>
           <a
             href={`${BUILD_URL}/site/`}
             target="_blank"

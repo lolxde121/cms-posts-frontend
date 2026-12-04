@@ -9,6 +9,7 @@ import Login        from './pages/Login'
 import Dashboard    from './pages/Dashboard'
 import PostsList    from './pages/PostsList'
 import PostEditor   from './pages/PostEditor'
+import LandingEditor from './pages/LandingEditor'
 import Templates    from './pages/Templates'
 import HostingDeploy from './pages/HostingDeploy'
 import Domains      from './pages/Domains'
@@ -35,6 +36,7 @@ export default function App() {
             <Route path="posts"        element={<PostsList />} />
             <Route path="posts/new"    element={<PostEditor />} />
             <Route path="posts/:id"    element={<PostEditor />} />
+            <Route path="landing"      element={<LandingEditor />} />
             <Route path="templates"    element={<Templates />} />
             <Route path="hosting"      element={<HostingDeploy />} />
             <Route path="domains"      element={<Domains />} />
