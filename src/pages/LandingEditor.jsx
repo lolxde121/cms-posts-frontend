@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react'
 import { cmsApi } from '../api/config'
 import { useAuth } from '../context/AuthContext'
 import {
-  UserIcon, ChartBarIcon, AcademicCapIcon, FolderIcon,
+  UserIcon, ChartBarIcon, AcademicCapIcon, FolderIcon, CalendarDaysIcon,
   PlusIcon, TrashIcon, ArrowTopRightOnSquareIcon,
   ArrowUpTrayIcon, CheckCircleIcon, SparklesIcon,
   ChevronUpIcon, ChevronDownIcon,
@@ -18,6 +18,7 @@ const TABS = [
   { key: 'stats',    label: 'Estadísticas',   icon: ChartBarIcon },
   { key: 'courses',  label: 'Cursos',         icon: AcademicCapIcon },
   { key: 'projects', label: 'Proyectos',      icon: FolderIcon },
+  { key: 'events',   label: 'Eventos',        icon: CalendarDaysIcon },
 ]
 
 const EMPTY_COURSE = {
@@ -39,6 +40,17 @@ const EMPTY_PROJECT = {
   description: '',
   tags: [],
   links: [{ label: 'Repo ↗', url: 'https://github.com/lolxde121' }],
+}
+
+const EMPTY_EVENT = {
+  title: '',
+  organizer: '',
+  location: '',
+  date: '',
+  type: 'Asistente',
+  description: '',
+  url: '',
+  image_url: '',
 }
 
 export default function LandingEditor() {
@@ -64,6 +76,7 @@ export default function LandingEditor() {
     stats: [],
     courses: [],
     projects: [],
+    events: [],
   })
 
   const showMsg = (type, text) => {
@@ -159,6 +172,38 @@ export default function LandingEditor() {
           : p
       ),
     }))
+  }
+
+  const updateEvent = (idx, key, value) => {
+    setData((prev) => ({
+      ...prev,
+      events: (prev.events || []).map((ev, i) => (i === idx ? { ...ev, [key]: value } : ev)),
+    }))
+  }
+
+  const handleEventImageUpload = (idx, file) => {
+    if (!file) return
+    if (!file.type.startsWith('image/')) {
+      showMsg('error', 'Selecciona una imagen válida (PNG, JPG, WebP)')
+      return
+    }
+    setUploading(true)
+    const reader = new FileReader()
+    reader.onload = async () => {
+      try {
+        const res = await cmsApi.post('/api/v1/admin/posts/upload-image', {
+          filename: file.name,
+          data_base64: reader.result,
+        })
+        updateEvent(idx, 'image_url', res.data.url)
+        showMsg('ok', 'Imagen del evento subida ✓ (recuerda Guardar cambios)')
+      } catch (err) {
+        showMsg('error', err.response?.data?.error?.message || 'Error al subir imagen del evento')
+      } finally {
+        setUploading(false)
+      }
+    }
+    reader.readAsDataURL(file)
   }
 
   if (loading) {
@@ -639,6 +684,154 @@ export default function LandingEditor() {
               </div>
             </div>
           ))}
+        </div>
+      )}
+
+      {/* TAB 5: Eventos a los que asistí */}
+      {tab === 'events' && (
+        <div className="space-y-4">
+          <div className="flex items-center justify-between">
+            <p className="text-xs text-muted">
+              Agrega conferencias, meetups, hackathones o talleres a los que asististe ({(data.events || []).length} registrados).
+            </p>
+            <button
+              type="button"
+              onClick={() => setData({ ...data, events: [...(data.events || []), { ...EMPTY_EVENT }] })}
+              className="btn-secondary text-xs py-1.5 flex items-center gap-1"
+            >
+              <PlusIcon className="w-3.5 h-3.5" />
+              Agregar evento
+            </button>
+          </div>
+
+          {(data.events || []).length === 0 ? (
+            <div className="card text-center py-8 space-y-2">
+              <p className="text-sm font-semibold text-foreground">Aún no has agregado eventos</p>
+              <p className="text-xs text-muted">
+                Mientras la lista esté vacía, la sección de Eventos permanecerá oculta en tu landing.
+              </p>
+            </div>
+          ) : (
+            (data.events || []).map((ev, idx) => (
+              <div key={idx} className="card space-y-3">
+                <div className="flex items-center justify-between gap-2">
+                  <h3 className="text-sm font-bold text-foreground">
+                    {ev.title || `Evento #${idx + 1}`}
+                  </h3>
+                  <button
+                    type="button"
+                    onClick={() => setData({ ...data, events: (data.events || []).filter((_, i) => i !== idx) })}
+                    className="p-1.5 rounded-lg text-red-600 hover:bg-red-50"
+                    title="Eliminar evento"
+                  >
+                    <TrashIcon className="w-4 h-4" />
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div>
+                    <label className="label">Nombre del evento</label>
+                    <input
+                      className="input-field"
+                      value={ev.title}
+                      onChange={(e) => updateEvent(idx, 'title', e.target.value)}
+                      placeholder="Ej. AWS Community Day México"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Organizador / Comunidad</label>
+                    <input
+                      className="input-field"
+                      value={ev.organizer}
+                      onChange={(e) => updateEvent(idx, 'organizer', e.target.value)}
+                      placeholder="Ej. AWS User Group"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Fecha</label>
+                    <input
+                      className="input-field"
+                      value={ev.date}
+                      onChange={(e) => updateEvent(idx, 'date', e.target.value)}
+                      placeholder="Ej. Nov 2026"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Lugar / Modalidad</label>
+                    <input
+                      className="input-field"
+                      value={ev.location}
+                      onChange={(e) => updateEvent(idx, 'location', e.target.value)}
+                      placeholder="Ej. CDMX / Online"
+                    />
+                  </div>
+                  <div>
+                    <label className="label">Participación</label>
+                    <select
+                      className="input-field"
+                      value={ev.type || 'Asistente'}
+                      onChange={(e) => updateEvent(idx, 'type', e.target.value)}
+                    >
+                      <option value="Asistente">Asistente</option>
+                      <option value="Ponente">Ponente</option>
+                      <option value="Hackathon">Hackathon</option>
+                      <option value="Taller">Taller</option>
+                      <option value="Meetup">Meetup</option>
+                    </select>
+                  </div>
+                  <div>
+                    <label className="label">Enlace del evento (opcional)</label>
+                    <input
+                      className="input-field"
+                      value={ev.url || ''}
+                      onChange={(e) => updateEvent(idx, 'url', e.target.value)}
+                      placeholder="https://..."
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="label">Descripción / Qué aprendiste</label>
+                  <textarea
+                    rows={2}
+                    className="input-field"
+                    value={ev.description}
+                    onChange={(e) => updateEvent(idx, 'description', e.target.value)}
+                    placeholder="Breve resumen de charlas, networking o temas del evento..."
+                  />
+                </div>
+
+                <div className="space-y-2 pt-2 border-t border-border">
+                  <label className="label mb-0">Foto del evento (opcional)</label>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <input
+                      className="input-field flex-1 min-w-[200px]"
+                      value={ev.image_url || ''}
+                      onChange={(e) => updateEvent(idx, 'image_url', e.target.value)}
+                      placeholder="https://... o sube una foto"
+                    />
+                    <label className="btn-secondary text-xs py-2 flex items-center gap-1.5 cursor-pointer">
+                      <ArrowUpTrayIcon className="w-4 h-4" />
+                      {uploading ? 'Subiendo…' : 'Subir foto'}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        className="hidden"
+                        onChange={(e) => handleEventImageUpload(idx, e.target.files?.[0])}
+                      />
+                    </label>
+                  </div>
+                  {ev.image_url && (
+                    <img
+                      src={ev.image_url}
+                      alt={ev.title}
+                      className="h-28 w-48 object-cover rounded-xl border border-border"
+                    />
+                  )}
+                </div>
+              </div>
+            ))
+          )}
         </div>
       )}
     </div>
